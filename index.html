@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Cielo — tu telescopio de bolsillo</title>
+<meta name="theme-color" content="#050914">
+<meta name="description" content="Mapa del cielo con estrellas, galaxias, planetas y satélites. Apunta el celular al cielo y dice qué es.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#050914;--panel:#0e1730;--panel2:#142046;--line:#223261;--fg:#dbe6ff;--mut:#8ea0c8;--acc:#7cc4ff;--warm:#ffd27a;--ok:#7be0a8;--bad:#ff8a7a;--r:14px;--nav:58px}
+html.red{--bg:#0a0000;--panel:#1c0606;--panel2:#2a0b0b;--line:#4a1313;--fg:#ff7b69;--mut:#b04a3e;--acc:#ff5a4a;--warm:#ff9a5a;--ok:#ff9a5a;--bad:#ff5a4a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--fg);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column;overflow:hidden;-webkit-text-size-adjust:100%}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:var(--acc)}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<style>
+.top{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:calc(8px + env(safe-area-inset-top)) 12px 6px}
+.brand{display:flex;align-items:center;gap:8px}
+.brand h1{margin:0;font-size:18px;letter-spacing:.3px}
+.brand small{display:block;color:var(--mut);font-size:11px;font-variant-numeric:tabular-nums;line-height:1.1}
+.ghost{background:transparent;border:1px solid var(--line);border-radius:999px;padding:5px 11px;color:var(--mut);font-size:13px}
+.ghost[aria-pressed=true]{color:var(--acc);border-color:var(--acc)}
+main{flex:1 1 auto;min-height:0;position:relative}
+.panel{position:absolute;inset:0;overflow:auto;padding:6px 12px 18px;-webkit-overflow-scrolling:touch}
+#p-cielo{padding:0}
+.tabs{flex:0 0 auto;display:flex;border-top:1px solid var(--line);background:var(--panel);padding-bottom:env(safe-area-inset-bottom)}
+.tabs button{flex:1;background:none;border:0;padding:8px 2px 7px;color:var(--mut);font-size:11px;display:flex;flex-direction:column;align-items:center;gap:2px}
+.tabs button svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.tabs button[aria-selected=true]{color:var(--acc)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:12px;margin-bottom:10px}
+.card h2{margin:0 0 6px;font-size:15px}
+.mut{color:var(--mut)}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.btn{background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:8px 12px;font-size:14px}
+.btn.pri{background:var(--acc);color:#04101f;border-color:var(--acc);font-weight:700}
+.btn:disabled{opacity:.5}
+.btn[aria-pressed=true]{border-color:var(--acc);color:var(--acc)}
+input,select,textarea{background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:8px 10px;width:100%}
+input[type=checkbox],input[type=range]{width:auto;padding:0}
+input[type=range]{width:100%}
+label.f{display:block;font-size:12px;color:var(--mut);margin:8px 0 3px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.kv div{display:flex;justify-content:space-between;gap:10px;border-bottom:1px dashed var(--line);padding:4px 0;font-size:14px}
+.kv div:last-child{border:0}
+.badge{font-size:11px;border:1px solid var(--line);border-radius:999px;padding:1px 8px;color:var(--mut);white-space:nowrap}
+.badge.warn{color:var(--warm);border-color:var(--warm)}
+.badge.ok{color:var(--ok);border-color:var(--ok)}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{flex:1;background:var(--panel);border:0;border-right:1px solid var(--line);padding:8px 4px;color:var(--mut);font-size:13px}
+.seg button:last-child{border:0}
+.seg button[aria-pressed=true]{background:var(--panel2);color:var(--acc);font-weight:700}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 6px}
+.chips button{flex:0 0 auto;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:5px 12px;color:var(--mut);font-size:13px}
+.chips button[aria-pressed=true]{color:var(--acc);border-color:var(--acc)}
+#loading{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:var(--mut)}
+</style>
+<style>
+/* ---- Cielo ---- */
+.stage{position:absolute;inset:0;background:var(--bg);overflow:hidden}
+#sky{display:block;touch-action:none;position:absolute;left:0;top:0}
+.hud{position:absolute;left:10px;top:8px;right:120px;font-size:12px;color:var(--mut);pointer-events:none;text-shadow:0 0 4px var(--bg)}
+.tools{position:absolute;right:8px;top:6px;display:flex;flex-direction:column;gap:6px}
+.tools button{background:color-mix(in srgb,var(--panel) 88%,transparent);border:1px solid var(--line);border-radius:12px;padding:7px 10px;font-size:13px;color:var(--fg);min-width:92px;text-align:center}
+.tools button[aria-pressed=true]{border-color:var(--acc);color:var(--acc)}
+.arbar{position:absolute;left:10px;right:10px;bottom:84px;display:flex;gap:8px;align-items:center;background:color-mix(in srgb,var(--panel) 88%,transparent);border:1px solid var(--line);border-radius:12px;padding:6px 10px;font-size:12px}
+.arbar input[type=range]{flex:1}
+.ident{position:absolute;left:8px;right:8px;bottom:8px;background:color-mix(in srgb,var(--panel) 94%,transparent);border:1px solid var(--line);border-radius:14px;padding:10px 12px;display:flex;align-items:center;gap:10px;text-align:left}
+.ident b{display:block;font-size:16px;line-height:1.2}
+.ident span.s{display:block;font-size:12px;color:var(--mut)}
+.ident .more{margin-left:auto;font-size:12px;color:var(--acc);white-space:nowrap}
+.tgt{position:absolute;left:10px;top:30px;font-size:12px;color:#7affc8;background:color-mix(in srgb,var(--panel) 88%,transparent);border:1px solid #2c6b55;border-radius:999px;padding:2px 10px}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--panel);border:1px solid var(--line);border-radius:18px 18px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom));max-height:78dvh;overflow:auto;box-shadow:0 -10px 30px rgba(0,0,0,.5)}
+.sheet h3{margin:0;font-size:18px}
+.sheet .x{position:absolute;right:10px;top:10px}
+.scrim{position:fixed;inset:0;z-index:29;background:rgba(0,0,0,.35)}
+</style>
+</head>
+<body>
+<div id="loading"><svg width="46" height="46" viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".5"/><circle cx="22" cy="10" r="2.4" fill="#ffd27a"/><circle cx="9" cy="19" r="1.3" fill="currentColor"/></svg><div id="loadMsg">Cargando el catálogo del cielo…</div></div>
+
+<header class="top">
+  <div class="brand">
+    <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".5"/><circle cx="16" cy="16" r="8" fill="none" stroke="currentColor" stroke-width="1" opacity=".35"/><circle cx="22" cy="10" r="2.4" fill="var(--warm)"/><circle cx="9" cy="19" r="1.3" fill="currentColor"/><circle cx="15" cy="23" r="1" fill="currentColor"/></svg>
+    <div><h1>Cielo</h1><small id="clock">—</small></div>
+  </div>
+  <button class="ghost" id="redBtn" aria-pressed="false" title="Colores rojos que no deslumbran la vista en la noche">Modo rojo</button>
+</header>
+
+<main>
+  <section id="p-cielo" class="panel" role="tabpanel">
+    <div class="stage" id="stage">
+      <canvas id="sky" aria-label="Mapa del cielo"></canvas>
+      <div class="hud" id="hud"></div>
+      <div class="tgt" id="tgt" hidden><span id="tgtTxt"></span> <button class="ghost" id="tgtX" style="padding:0 6px;border:0">✕</button></div>
+      <div class="tools">
+        <button id="modeBtn">📱 Apuntar</button>
+        <button id="timeBtn">🕒 Hora</button>
+        <button id="layersBtn">☰ Capas</button>
+      </div>
+      <div class="arbar" id="arbar" hidden>
+        <span>Zoom</span><input type="range" id="fov" min="3" max="100" step="1" value="55" aria-label="Campo de visión">
+        <button class="btn" id="calBtn" style="padding:4px 10px">Brújula</button>
+      </div>
+      <button class="ident" id="ident" hidden><div><b id="idTitle"></b><span class="s" id="idSub"></span></div><span class="more" id="idMore"></span></button>
+    </div>
+  </section>
+
+  <section id="p-obs" class="panel" role="tabpanel" hidden>
+    <div class="card" id="obsSummary"></div>
+    <div class="seg" id="instSeg" style="margin-bottom:8px">
+      <button data-v="ojo" aria-pressed="false">A simple vista</button><button data-v="bino" aria-pressed="false">Prismáticos</button><button data-v="tel" aria-pressed="false">Telescopio</button>
+    </div>
+    <div class="chips" id="typeChips">
+      <button data-v="all" aria-pressed="true">Todo</button><button data-v="g" aria-pressed="false">Galaxias</button><button data-v="gc" aria-pressed="false">C. globulares</button><button data-v="oc" aria-pressed="false">C. abiertos</button><button data-v="neb" aria-pressed="false">Nebulosas</button><button data-v="pn" aria-pressed="false">Planetarias</button>
+    </div>
+    <div id="obsPlanets"></div>
+    <div id="obsList"></div>
+  </section>
+
+  <section id="p-sats" class="panel" role="tabpanel" hidden>
+    <div class="card">
+      <h2>Datos de satélites</h2>
+      <p class="mut" style="margin:0 0 8px;font-size:13px" id="tleStatus">Sin datos todavía.</p>
+      <div class="row"><button class="btn pri" data-grp="stations">Estaciones (ISS, Tiangong)</button><button class="btn" data-grp="visual">Los más brillantes</button><button class="btn" data-grp="science">Ciencia</button></div>
+      <details style="margin-top:8px"><summary class="mut" style="cursor:pointer;font-size:13px">Pegar datos a mano (TLE)</summary>
+        <textarea id="tleBox" style="min-height:90px;font-family:ui-monospace,Menlo,monospace;font-size:12px;margin-top:6px" placeholder="ISS (ZARYA)&#10;1 25544U ...&#10;2 25544 ..."></textarea>
+        <div class="row" style="margin-top:6px"><button class="btn" id="tleAdd">Agregar</button><span class="mut" id="tleMsg" style="font-size:13px"></span></div>
+      </details>
+    </div>
+    <div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Próximos pasos visibles</h2><button class="btn" id="allPasses">Calcular 24 h</button></div><div id="allPassOut" class="mut" style="font-size:13px;margin-top:6px">Calcula cuándo se verá a simple vista cada satélite guardado: con luz del Sol y tú en oscuridad.</div></div>
+    <div id="satList"></div>
+  </section>
+
+  <section id="p-log" class="panel" role="tabpanel" hidden>
+    <div class="card">
+      <h2>Nuevo avistamiento</h2>
+      <label class="f" for="logObj">¿Qué viste?</label><input id="logObj" list="objList" placeholder="Júpiter, M42, la ISS, una estrella fugaz…" autocomplete="off"><datalist id="objList"></datalist>
+      <div class="grid2"><div><label class="f" for="logInst">Con qué</label><select id="logInst"><option>A simple vista</option><option>Prismáticos</option><option>Telescopio</option><option>Cámara del celular</option><option>Cámara con trípode</option></select></div>
+      <div><label class="f" for="logSky">Calidad del cielo</label><select id="logSky"><option value="0">Sin calificar</option><option value="1">1 · muy malo</option><option value="2">2 · malo</option><option value="3">3 · regular</option><option value="4">4 · bueno</option><option value="5">5 · excelente</option></select></div></div>
+      <label class="f" for="logNotes">Notas</label><textarea id="logNotes" style="min-height:70px" placeholder="Qué se notó, aumentos, condiciones…"></textarea>
+      <div class="row" style="margin-top:8px"><button class="btn pri" id="logSave">Guardar con la hora de ahora</button><span class="mut" id="logMsg" style="font-size:13px"></span></div>
+    </div>
+    <div class="row" style="justify-content:space-between;margin:4px 2px 8px"><h2 style="margin:0;font-size:15px">Historial <span class="mut" id="logCount"></span></h2><button class="btn" id="logCopy">Copiar</button></div>
+    <textarea id="logExport" readonly hidden style="min-height:120px;margin-bottom:8px"></textarea>
+    <div id="logList"></div><p class="mut" id="logEmpty" style="font-size:13px">Todavía no hay avistamientos.</p>
+  </section>
+
+  <section id="p-set" class="panel" role="tabpanel" hidden>
+    <div class="card">
+      <h2>Ubicación</h2>
+      <div class="row"><button class="btn pri" id="gpsBtn">📍 Usar el GPS</button><span class="mut" id="locMsg" style="font-size:13px"></span></div>
+      <div class="row" style="margin:8px 0"><button class="btn" data-loc="Bogotá|4.711|-74.072|2640">Bogotá</button><button class="btn" data-loc="Suesca|5.103|-73.797|2584">Suesca</button><button class="btn" data-loc="Medellín|6.244|-75.581|1495">Medellín</button><button class="btn" data-loc="Cali|3.451|-76.532|1018">Cali</button></div>
+      <div class="grid2"><div><label class="f" for="lat">Latitud (° N+, S−)</label><input id="lat" inputmode="decimal"></div><div><label class="f" for="lon">Longitud (° E+, O−)</label><input id="lon" inputmode="decimal"></div></div>
+      <div class="grid2"><div><label class="f" for="elev">Altitud (m)</label><input id="elev" inputmode="numeric"></div><div><label class="f" for="place">Nombre del lugar</label><input id="place"></div></div>
+      <div class="row" style="margin-top:8px"><button class="btn" id="locSave">Guardar ubicación</button></div>
+    </div>
+    <div class="card">
+      <h2>Tu cielo</h2>
+      <label class="f" for="lim">Magnitud límite de estrellas: <b id="limV"></b> <span class="mut">(6.0 es un buen cielo; con mucha luz baja a 4–5)</span></label>
+      <input type="range" id="lim" min="3.5" max="6.9" step="0.1">
+      <label class="f" for="dsoLim">Objetos de cielo profundo hasta magnitud <b id="dsoLimV"></b></label>
+      <input type="range" id="dsoLim" min="5" max="11" step="0.5">
+    </div>
+    <div class="card">
+      <h2>Sensores del celular</h2>
+      <p class="mut" style="margin:0 0 8px;font-size:13px" id="sensMsg">Los sensores se activan al entrar a “Apuntar”.</p>
+      <div class="row"><button class="btn" id="sensTest">Activar y probar</button><button class="btn" id="calOpen">Corregir brújula</button><button class="btn" id="azReset">Quitar corrección</button></div>
+      <div class="kv" style="margin-top:8px"><div><span class="mut">Corrección de rumbo</span><b id="azOffV">0°</b></div><div><span class="mut">Fuente</span><b id="sensSrc">—</b></div><div><span class="mut">Rumbo y altura ahora</span><b id="sensNow">—</b></div></div>
+    </div>
+    <div class="card">
+      <h2>Respaldo y datos</h2>
+      <div class="row"><button class="btn" id="bkSave">Descargar respaldo</button><label class="btn" style="display:inline-block">Restaurar<input type="file" id="bkLoad" accept="application/json" hidden></label><span class="mut" id="bkMsg" style="font-size:13px"></span></div>
+      <p class="mut" style="font-size:12px;margin:8px 0 0">Tu registro y tus ajustes se guardan solo en este celular. Usa el respaldo para no perderlos.</p>
+    </div>
+    <div class="card">
+      <h2>Acerca de</h2>
+      <p class="mut" style="font-size:13px;margin:0">Catálogos: estrellas Hipparcos y galaxias, cúmulos y nebulosas (NGC/Messier) vía d3-celestial (BSD-3). Posiciones de planetas y Luna con teoría de baja precisión (≈ 0,3°): sirven para encontrar objetos, no para efemérides profesionales. Los satélites usan SGP4 con datos de CelesTrak. La Vía Láctea es una representación aproximada.</p>
+    </div>
+  </section>
+</main>
+
+<nav class="tabs" role="tablist">
+  <button role="tab" data-tab="cielo" aria-selected="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/><circle cx="12" cy="12" r="2"/></svg>Cielo</button>
+  <button role="tab" data-tab="obs" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M12 3l2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z"/></svg>Observar</button>
+  <button role="tab" data-tab="sats" aria-selected="false"><svg viewBox="0 0 24 24"><rect x="9" y="9" width="6" height="6" rx="1"/><path d="M3 9h4v6H3zM17 9h4v6h-4zM12 5v4M12 15v4"/></svg>Satélites</button>
+  <button role="tab" data-tab="log" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3z"/><path d="M9 9h6M9 13h6"/></svg>Registro</button>
+  <button role="tab" data-tab="set" aria-selected="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6L7 7M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/></svg>Ajustes</button>
+</nav>
+
+<div class="scrim" id="scrim" hidden></div>
+<div class="sheet" id="sheet" hidden>
+  <button class="ghost x" data-close>Cerrar</button>
+  <h3 id="shTitle"></h3><div class="mut" id="shSub" style="margin-bottom:8px"></div>
+  <div class="row" id="shTags" style="margin-bottom:6px"></div>
+  <div class="kv" id="shBody"></div>
+  <div class="row" style="margin-top:10px"><button class="btn pri" id="shGuide">Guiar hasta aquí</button><button class="btn" id="shLog">Registrar</button></div>
+</div>
+<div class="sheet" id="timeSheet" hidden>
+  <button class="ghost x" data-close>Cerrar</button>
+  <h3 id="tLabel">Ahora</h3><div class="mut" id="tSub" style="margin-bottom:8px"></div>
+  <div class="row"><button class="btn" data-dt="-1440">−1 d</button><button class="btn" data-dt="-60">−1 h</button><button class="btn" data-dt="-10">−10 min</button><button class="btn" data-dt="10">+10 min</button><button class="btn" data-dt="60">+1 h</button><button class="btn" data-dt="1440">+1 d</button></div>
+  <div class="row" style="margin-top:8px"><button class="btn pri" id="tNow">Ahora</button><button class="btn" id="tPlay" aria-pressed="false">▶ Acelerar</button></div>
+  <label class="f" for="tdt">Ir a una fecha y hora</label><input id="tdt" type="datetime-local">
+</div>
+<div class="sheet" id="layersSheet" hidden>
+  <button class="ghost x" data-close>Cerrar</button>
+  <h3>Qué mostrar</h3>
+  <div class="kv" style="margin-top:8px" id="layerList"></div>
+</div>
+<div class="sheet" id="calSheet" hidden>
+  <button class="ghost x" data-close>Cerrar</button>
+  <h3>Corregir la brújula</h3>
+  <p class="mut" style="font-size:13px">Los celulares señalan el norte magnético, que difiere del norte real unos grados. Apunta la mira al centro de un astro que reconozcas (la Luna, un planeta o una estrella brillante), elígelo aquí y toca Calibrar. Mueve el celular en forma de 8 antes para afinar el sensor.</p>
+  <label class="f" for="calRef">Astro de referencia</label><select id="calRef"></select>
+  <div class="row" style="margin-top:10px"><button class="btn pri" id="calGo">Calibrar ahora</button><span class="mut" id="calMsg" style="font-size:13px"></span></div>
+</div>
+
+<script src="satellite.min.js"></script>
+<script src="astro.js"></script>
+<script src="app.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>
