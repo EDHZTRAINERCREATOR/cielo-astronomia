@@ -21,7 +21,7 @@ $('tgtX').onclick=()=>{S.target=null;updateTarget();render()};
 
 /* ---- botones del cielo ---- */
 $('modeBtn').onclick=async()=>{
-  S.mode=S.mode==='ar'?'map':'ar';$('arbar').hidden=S.mode!=='ar';
+  S.mode=S.mode==='ar'?'map':'ar';$('arbar').hidden=S.mode!=='ar';$('camBtn').hidden=S.mode!=='ar';if(S.mode!=='ar')stopCam();
   $('modeBtn').textContent=S.mode==='ar'?'🗺 Mapa':'📱 Apuntar';$('fov').value=S.fov;
   if(S.mode==='ar'){
     if(!(S.sens.on&&S.sens.raw)){// punto de partida del modo manual: lo que hay hacia el sur a media altura
@@ -241,3 +241,14 @@ function onRefresh(){
   // si no hay datos de satélites o están viejos, sugerirlo sin bloquear
   window.__ready=true;
 })();
+
+/* ===== Cámara de fondo ===== */
+let camStream=null;
+async function startCam(){
+  try{camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
+    const v=$('camv');v.srcObject=camStream;v.hidden=false;await v.play().catch(()=>{});S.cam=true;$('camBtn').setAttribute('aria-pressed',true);
+    S.fov=70;$('fov').value=70;render()}
+  catch(e){S.cam=false;$('sensMsg').textContent='No se pudo abrir la cámara: revisa el permiso del navegador.';alert('No se pudo abrir la cámara. Revisa el permiso en Chrome (candado junto a la dirección).')}
+}
+function stopCam(){if(camStream){camStream.getTracks().forEach(t=>t.stop());camStream=null}const v=$('camv');if(v){v.srcObject=null;v.hidden=true}S.cam=false;const b=$('camBtn');if(b)b.setAttribute('aria-pressed',false);render()}
+$('camBtn').onclick=()=>{S.cam?stopCam():startCam()};

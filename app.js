@@ -15,7 +15,7 @@ const TYPES={g:'Galaxia',gc:'Cúmulo globular',oc:'Cúmulo abierto',pn:'Nebulosa
 const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
 
 const S={lat:4.711,lon:-74.072,elev:2600,place:'Bogotá',live:true,manual:null,play:false,t:new Date(),
-  mode:'map',lim:6.0,dsoLim:10.5,azOff:0,altOff:0,red:false,
+  mode:'map',cam:false,lim:6.0,dsoLim:10.5,azOff:0,altOff:0,red:false,
   layers:{cons:true,names:true,grid:true,mw:true,dso:true,sats:true},
   fov:55,view:{az:180,alt:40},sens:{on:false,src:'',cam:null,last:0,raw:null},
   sel:null,auto:null,target:null,tab:'cielo',sats:[],loaded:false};
@@ -140,7 +140,7 @@ function render(){
   // fondo
   const tw=clamp((sunAlt+18)/18,0,1);let bg=red?'#080000':mixHex('#03060f','#26466f',tw);if(!red&&sunAlt>0)bg=mixHex('#26466f','#4f86c2',clamp(sunAlt/12,0,1));
   ctx.clearRect(0,0,W,H);
-  if(ar){ctx.fillStyle=bg;ctx.fillRect(0,0,W,H)}else{ctx.fillStyle=col('--bg');ctx.fillRect(0,0,W,H);ctx.beginPath();ctx.arc(cx,cy,R,0,7);ctx.fillStyle=bg;ctx.fill();ctx.save();ctx.beginPath();ctx.arc(cx,cy,R,0,7);ctx.clip()}
+  if(ar){if(!S.cam){ctx.fillStyle=bg;ctx.fillRect(0,0,W,H)}}else{ctx.fillStyle=col('--bg');ctx.fillRect(0,0,W,H);ctx.beginPath();ctx.arc(cx,cy,R,0,7);ctx.fillStyle=bg;ctx.fill();ctx.save();ctx.beginPath();ctx.arc(cx,cy,R,0,7);ctx.clip()}
   labels=[];hits=[];
   const mutC=col('--mut'),lineC=col('--line'),fgC=col('--fg'),accC=col('--acc');
   // Vía Láctea
