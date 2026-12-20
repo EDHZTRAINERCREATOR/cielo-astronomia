@@ -252,3 +252,26 @@ async function startCam(){
 }
 function stopCam(){if(camStream){camStream.getTracks().forEach(t=>t.stop());camStream=null}const v=$('camv');if(v){v.srcObject=null;v.hidden=true}S.cam=false;const b=$('camBtn');if(b)b.setAttribute('aria-pressed',false);render()}
 $('camBtn').onclick=()=>{S.cam?stopCam():startCam()};
+
+/* ===== Próximo paso visible y aviso ===== */
+let nextP=null,alertT=null,alertOn=store.get('cielo2.alert',false);
+function computeNext(){
+  const el=$('nextPass');const sats=S.sats.filter(s=>jdOf(new Date())-s.rec.jdsatepoch<25);
+  if(!sats.length){nextP=null;el.textContent='Descarga satélites para calcularlo.';return}
+  let best=null;for(const s of sats){const ps=computePasses(s,new Date(),24,10,S.lat,S.lon,S.elev/1000,6).filter(p=>p.vis);if(ps.length&&(!best||ps[0].start<best.p.start))best={s,p:ps[0]}}
+  nextP=best;paintNext();scheduleAlert()}
+function paintNext(){const el=$('nextPass');if(!nextP){if(S.sats.length)el.textContent='Ninguno visible en las próximas 24 horas.';return}
+  const {s,p}=nextP,mins=Math.round((p.start-new Date())/60000);el.textContent='';
+  el.append(h('b',{style:'color:var(--fg)'},s.name),h('div',{},(mins>0?'En '+(mins>=90?Math.round(mins/60)+' h':mins+' min'):'¡Ahora!')+' · '+fmtD(p.start)+' '+fmtT(p.start)),h('div',{},'Sale por el '+card(p.startAz)+', sube a '+Math.round(p.max)+'° y se va por el '+card(p.endAz)),h('div',{class:'row',style:'margin-top:6px'},h('button',{class:'btn',onclick:()=>goTo({k:'sat',id:s.id},true)},'Guiar')))}
+function scheduleAlert(){clearTimeout(alertT);if(!alertOn||!nextP)return;const ms=nextP.p.start-new Date()-5*60000;if(ms<0||ms>2147e6)return;
+  alertT=setTimeout(()=>{try{new Notification('Cielo: pasa '+nextP.s.name,{body:'En 5 minutos, sale por el '+card(nextP.p.startAz)+' y sube a '+Math.round(nextP.p.max)+'°.',icon:'icon-192.png'})}catch(e){}setTimeout(computeNext,6*60000)},ms)}
+function syncAlertBtn(){$('alertBtn').setAttribute('aria-pressed',alertOn)}
+$('alertBtn').onclick=async()=>{
+  if(alertOn){alertOn=false;store.set('cielo2.alert',false);clearTimeout(alertT);syncAlertBtn();$('alertMsg').textContent='Aviso apagado.';return}
+  if(!('Notification' in window)){$('alertMsg').textContent='Este navegador no permite avisos.';return}
+  const r=await Notification.requestPermission();if(r!=='granted'){$('alertMsg').textContent='Permiso denegado.';return}
+  alertOn=true;store.set('cielo2.alert',true);syncAlertBtn();scheduleAlert();$('alertMsg').textContent='Activo. Funciona solo con la app abierta.'};
+syncAlertBtn();
+let lastNext=0;const _sats0=renderSats;renderSats=function(){_sats0();if(Date.now()-lastNext>300000){lastNext=Date.now();computeNext()}};
+setInterval(()=>{if(S.tab==='sats')paintNext()},30000);
+setTimeout(()=>{if(S.sats.length)computeNext()},1500);

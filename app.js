@@ -207,6 +207,15 @@ function render(){
       ctx.fillStyle=s.sunlit?col('--warm'):mutC;ctx.fillRect(o[0]-3,o[1]-3,6,6);
       if(S.layers.names&&(S.sats.length<=10||(S.sel&&S.sel.k==='sat'&&S.sel.id===sat.id)||s.sunlit&&sunAlt<-6))placeLabel(sat.name,o[0]+7,o[1]+4,'11px system-ui',accC);
       hits.push({x:o[0],y:o[1],k:'sat',id:sat.id,pri:1})}}
+  // trayectoria del satélite elegido o guiado
+  {const ref=(S.target&&S.target.k==='sat'?S.target:(S.sel&&S.sel.k==='sat'?S.sel:null));const sat=ref&&S.sats.find(q=>q.id===ref.id);
+   if(sat&&S.layers.sats){const key=sat.id+'_'+Math.floor(S.t.getTime()/20000);if(!F.trk||F.trk.key!==key){const pts=[];for(let k=-9;k<=45;k++){const d=new Date(S.t.getTime()+k*20000),st=satState(sat,d,S.lat,S.lon,S.elev/1000);pts.push(st?{az:st.az,el:st.el,k,lit:st.sunlit}:null)}F.trk={key,pts}}
+    ctx.save();ctx.lineWidth=2;ctx.strokeStyle=accC;ctx.globalAlpha=.8;let pen=false;ctx.beginPath();const P=F.trk.pts;let last=null;
+    for(const p of P){if(!p||p.el<0){pen=false;continue}const v=altAzToEnu(p.el,p.az),x=M[0]*v[0]+M[3]*v[1]+M[6]*v[2],y=M[1]*v[0]+M[4]*v[1]+M[7]*v[2],z=M[2]*v[0]+M[5]*v[1]+M[8]*v[2];
+      if(!proj(x,y,z,o)){pen=false;continue}if(!pen){ctx.moveTo(o[0],o[1]);pen=true}else ctx.lineTo(o[0],o[1]);last=[o[0],o[1],p.k]}
+    ctx.setLineDash([6,5]);ctx.stroke();ctx.setLineDash([]);
+    ctx.fillStyle=accC;for(const p of P){if(!p||p.el<0||p.k<=0||p.k%9!==0)continue;const v=altAzToEnu(p.el,p.az),x=M[0]*v[0]+M[3]*v[1]+M[6]*v[2],y=M[1]*v[0]+M[4]*v[1]+M[7]*v[2],z=M[2]*v[0]+M[5]*v[1]+M[8]*v[2];if(proj(x,y,z,o)){ctx.beginPath();ctx.arc(o[0],o[1],2.5,0,7);ctx.fill();ctx.font='10px system-ui';ctx.fillText('+'+Math.round(p.k/3)+' min',o[0]+5,o[1]-4)}}
+    ctx.restore()}}
   // selección y objetivo
   const hs=S.sel&&findHit(S.sel);if(hs){ctx.beginPath();ctx.arc(hs.x,hs.y,15,0,7);ctx.strokeStyle=accC;ctx.lineWidth=2;ctx.stroke()}
   if(S.target)drawTarget(ctx,proj,o,accC,fgC,ar);
